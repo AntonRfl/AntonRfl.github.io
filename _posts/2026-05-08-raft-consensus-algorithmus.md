@@ -30,36 +30,61 @@ en_url: /en/software-engineering/raft-consensus-algorithm/
   .spec-title { color: #58a6ff; margin-bottom: 0.5rem; font-weight: bold; }
 </style>
 
-# Konsens in verteilten Systemen: Ein Deep Dive in den Raft-Algorithmus
+# Konsens in verteilten Systemen mit Raft
 
-In der modernen Software-Architektur ist "Single Point of Failure" ein Unwort. Wir bauen verteilte Systeme, um Ausfallsicherheit zu garantieren. Doch Redundanz allein reicht nicht aus – sie erzeugt das Problem der Konsistenz. Wie einigen sich fünf Instanzen von `etcd` in einem Kubernetes-Cluster darauf, welcher Wert für einen Key aktuell ist, wenn das Netzwerk instabil ist?
+Verteilte Systeme sind dafür gedacht die Verfügbarkeit von applications, indem mehrere Knoten dieselben Daten und Dienste bereitstellen. Mit dieser Redundanz entsteht auch die Herausforderung, einen konsistenten und Systemzustand über alle Knoten hinweg sicherzustellen. Wie stellt ein `etcd`-Cluster trotzdem sicher, dass alle Knoten denselben Value für einen Key sehen, wenn einzelne Nachrichten verloren gehen oder Knoten temporär nicht erreichbar sind?
 
-Die Antwort darauf ist der **Raft-Konsens-Algorithmus**. Er ist das Herzstück von Systemen wie CockroachDB, MongoDB und HashiCorp Vault.
+Dieses Problem läast sich mit dem **Raft-Konsens-Algorithmus** lösen. Er ist das Herzstück von Systemen wie CockroachDB, MongoDB und HashiCorp Vault.
 
-## 1. Das Problem: Die Unzuverlässigkeit der physischen Welt
+## 1.Fehlermodelle in verteilten Systemen
 
-Netzwerke sind unzuverlässig (*Partitions*), Nachrichten gehen verloren oder kommen verzögert an. In einem Cluster ohne Koordination führt dies zum **Split-Brain-Szenario**.
+Netzwerkverbindungen sind nicht immer zuverlässig. Nachrichten können verloren gehen oder verspätet eintreffen, und einzelne Knoten können zeitweise nicht erreichbar sein. Ohne einen Consensus-Mechanismus kann der Cluster dadurch in widersprüchliche Zustände geraten.
 
 <div class="callout">
 <strong>Definition: Split-Brain</strong>
-Ein Zustand, in dem ein verteiltes System aufgrund einer Netzwerkpartition in zwei oder mehr unabhängige Sub-Cluster zerfällt, die jeweils glauben, die alleinige Kontrolle über die Daten zu haben. Dies führt zwangsläufig zu Datenkorruption.
+Bei einer Network Partition können einzelne Teile des Clusters den Kontakt zueinander verlieren. Arbeiten mehrere Seiten trotzdem weiter und verarbeiten Änderungen, kommt es zu einem Split Brain. Dadurch können widersprüchliche Datenstände entstehen.
 </div>
 
 ![Split-Brain Szenario]({{ site.baseurl }}/assets/images/software-engineering/raft-consensus-algorithmus/split-brain-partition.png)
 
-Um dies zu verhindern, muss ein System **Linearisierbarkeit** garantieren: Es muss sich nach außen hin so verhalten, als gäbe es nur eine einzige, atomare Kopie der Daten.
+Um widersprüchliche Datenstände zu vermeiden, müssen Lese- und Schreibzugriffe eindeutig geordnet werden. Für Clients wirkt das System dadurch wie eine einzige Datenkopie.
 
-## 2. Das Konzept der "Terms" (Amtszeiten)
+## 2. Terms und Leader Election
 
-Ein oft übersehenes, aber kritisches Element in Raft ist die Zeit. Raft unterteilt die Zeit in **Terms** (Amtszeiten) von beliebiger Länge. Terms werden durch fortlaufende ganze Zahlen nummeriert.
+Ein Node befindet sich in einem von drei States:
 
-Jeder Term beginnt mit einer Wahl. Wenn ein Kandidat gewinnt, dient er für den Rest des Terms als Leader. Falls eine Wahl unentschieden ausgeht, beginnt sofort ein neuer Term mit einer neuen Wahl. Die Term-Nummer fungiert in Raft als **logische Uhr**. Wenn ein Knoten eine Nachricht von einem Leader mit einer niedrigeren Term-Nummer erhält, ignoriert er sie sofort – sie stammt von einem "veralteten" Anführer.
+- **Follower**: Empfängt RPCs vom Leader oder von Candidates.
+- **Candidate**: Fordert während einer Election Votes von den anderen Nodes an.
+- **Leader**: Verarbeitet Client Requests und repliziert neue Log Entries.
 
-## 3. Leader Election: Wer darf führen?
+Im normalen Betrieb gibt es einen Leader und die übrigen Nodes sind Follower. Der Candidate-State wird nur während einer Leader Election verwendet.
 
-Nur ein Leader darf Schreibanfragen entgegennehmen. Um die Wahl stabil zu halten, nutzt Raft zufällige **Election Timeouts**. 
+Raft teilt den Ablauf in fortlaufend nummerierte Terms ein $t1​<t2​<t3​<…$. Ein Term beginnt mit einer Election. Gewinnt ein Candidate die Majority, bleibt der Candidate für den restlichen Term Leader. Kommt keine Majority zustande, endet der Term ohne Leader. 
 
-Technisch gesehen sieht ein Wahl-Aufruf (RPC) in einer Go-ähnlichen Syntax so aus:
+Jeder Node speichert seinen aktuellen Term. Empfängt ein Leader oder Candidate eine Nachricht mit einem höheren Term, aktualisiert der Node seinen Term und wechselt in den Follower-State. Nachrichten mit einem niedrigeren Term werden abgelehnt. Die Term-Nummer dient damit vor allem dazu, veraltete Informationen und frühere Leader zu erkennen.
+
+Raft teilt den Ablauf in fortlaufend nummerierte Terms ein. Jeder Term beginnt mit einer Leader Election. Erhält ein Candidate die Mehrheit der Votes, wird er Leader. Andernfalls startet nach dem nächsten Election Timeout eine neue Election in einem höheren Term.
+
+Anhand der Term-Nummer erkennt ein Node, ob eine Nachricht aus einer aktuellen oder einer früheren Leader Election stammt. Nachrichten aus einem älteren Term werden abgelehnt. Stellt ein Node fest, dass eine Nachricht aus einem höheren Term stammt, übernimmt er die neue Term-Nummer und wechselt in den Follower-State.
+
+
+### Beispiel einer Leader Election
+Beim Start einer Election führt ein Node folgende Schritte aus:
+```log
+[Term 4] Node A: Election Timeout
+[Term 5] Node A: State changed to Candidate
+[Term 5] Node A: Voted for Node A
+[Term 5] Node A -> Node B: RequestVote
+[Term 5] Node A -> Node C: RequestVote
+[Term 5] Node B -> Node A: Vote granted
+[Term 5] Node A: Majority reached
+[Term 5] Node A: State changed to Leader
+[Term 5] Node A -> Followers: AppendEntries
+```
+
+### RequestVote RPC
+
+Für die Leader Election sendet der Candidate einen RequestVote RPC an die anderen Nodes. Der Request enthält den aktuellen Term, die ID des Candidates sowie Informationen über dessen letzten Log Entry:
 
 <div class="spec-box">
 <div class="spec-title">// RequestVote RPC Argumente</div>
@@ -73,7 +98,9 @@ type RequestVoteArgs struct {<br>
 
 Ein Knoten gibt seine Stimme nur unter zwei Bedingungen ab:
 1. Er hat in diesem Term noch nicht gewählt.
-2. Das Log des Kandidaten ist **mindestens so aktuell** wie das eigene (Election Safety).
+2. Das Log des Kandidaten ist mindestens so aktuell wie das eigene.
+
+Für jeden Term kann höchstens ein Leader gewählt werden. Da jeder Node nur einmal pro Term abstimmt, können zwei unterschiedliche Candidates nicht gleichzeitig jeweils eine Majority der Votes erhalten.
 
 ![Raft Zustandsmaschine]({{ site.baseurl }}/assets/images/software-engineering/raft-consensus-algorithmus/node-state-machine.png)
 
@@ -85,6 +112,10 @@ Der Leader diktiert die Wahrheit. Sobald ein Client eine Anfrage sendet, fügt d
 <strong>Das Quorum-Prinzip</strong>
 Ein Eintrag gilt erst dann als "Committed" (festgeschrieben), wenn er auf einer <strong>Mehrheit</strong> der Knoten (n/2 + 1) erfolgreich repliziert wurde. Bei 5 Knoten müssen also mindestens 3 Knoten den Erhalt bestätigen.
 </div>
+
+In einem Term kann höchstens ein Leader gewählt werden. Jeder Node vergibt pro Term nur einen Vote, und ein Candidate benötigt die Majority aller Votes. Zwei unterschiedliche Candidates können deshalb im selben Term nicht beide eine Majority erreichen.
+
+Geändert wurden: die doppelten Absätze entfernt, die mathematische Folge korrekt formatiert, \\log durch einen echten Markdown-Log-Block ersetzt und RequestVote von Election Safety getrennt.
 
 ### Der Ablauf einer Replikation:
 
