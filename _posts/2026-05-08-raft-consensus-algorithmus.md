@@ -59,7 +59,7 @@ Ein Node befindet sich in einem von drei States:
 
 Im normalen Betrieb gibt es einen Leader und die übrigen Nodes sind Follower. Der Candidate-State wird nur während einer Leader Election verwendet.
 
-Raft teilt den Ablauf in fortlaufend nummerierte Terms ein $t1​<t2​<t3​<…$. Ein Term beginnt mit einer Election. Gewinnt ein Candidate die Majority, bleibt der Candidate für den restlichen Term Leader. Kommt keine Majority zustande, endet der Term ohne Leader. 
+Raft teilt den Ablauf in fortlaufend nummerierte Terms ein $t_1​<t_2​<t_3​<…$. Ein Term beginnt mit einer Election. Gewinnt ein Candidate die Majority, bleibt der Candidate für den restlichen Term Leader. Kommt keine Majority zustande, endet der Term ohne Leader. 
 
 Jeder Node speichert seinen aktuellen Term. Empfängt ein Leader oder Candidate eine Nachricht mit einem höheren Term, aktualisiert der Node seinen Term und wechselt in den Follower-State. Nachrichten mit einem niedrigeren Term werden abgelehnt. Die Term-Nummer dient damit vor allem dazu, veraltete Informationen und frühere Leader zu erkennen.
 
