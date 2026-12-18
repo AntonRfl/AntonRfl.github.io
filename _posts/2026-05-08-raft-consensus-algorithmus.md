@@ -57,19 +57,28 @@ Ein Node befindet sich in einem von drei States:
 - **Candidate**: Fordert während einer Election Votes von den anderen Nodes an.
 - **Leader**: Verarbeitet Client Requests und repliziert neue Log Entries.
 
-Im normalen Betrieb gibt es einen Leader und die übrigen Nodes sind Follower. Der Candidate-State wird nur während einer Leader Election verwendet.
+Im normalen Betrieb gibt es einen Leader und die übrigen Nodes sind Follower. Der Candidate-State wird während einer Leader Election verwendet.
 
-Raft teilt den Ablauf in fortlaufend nummerierte Terms ein $t_1​<t_2​<t_3​<…$. Ein Term beginnt mit einer Election. Gewinnt ein Candidate die Majority, bleibt der Candidate für den restlichen Term Leader. Kommt keine Majority zustande, endet der Term ohne Leader. 
+Raft teilt den Ablauf in fortlaufend nummerierte **Terms** ein, wobei gilt:
 
-Jeder Node speichert seinen aktuellen Term. Empfängt ein Leader oder Candidate eine Nachricht mit einem höheren Term, aktualisiert der Node seinen Term und wechselt in den Follower-State. Nachrichten mit einem niedrigeren Term werden abgelehnt. Die Term-Nummer dient damit vor allem dazu, veraltete Informationen und frühere Leader zu erkennen.
+$$
+t_1 < t_2 < t_3 < \dots
+$$
 
-Raft teilt den Ablauf in fortlaufend nummerierte Terms ein. Jeder Term beginnt mit einer Leader Election. Erhält ein Candidate die Mehrheit der Votes, wird er Leader. Andernfalls startet nach dem nächsten Election Timeout eine neue Election in einem höheren Term.
+Ein Term beginnt mit einer Election. Erhält ein Candidate die Majority der Votes, wird er Leader. Kommt keine Majority zustande, kann der Term ohne Leader enden.
 
-Anhand der Term-Nummer erkennt ein Node, ob eine Nachricht aus einer aktuellen oder einer früheren Leader Election stammt. Nachrichten aus einem älteren Term werden abgelehnt. Stellt ein Node fest, dass eine Nachricht aus einem höheren Term stammt, übernimmt er die neue Term-Nummer und wechselt in den Follower-State.
+Jeder Node speichert seinen aktuellen Term. Empfängt ein Leader oder Candidate eine Nachricht mit einem höheren Term, aktualisiert er seinen Term und wechselt in den Follower-State. Nachrichten mit einem niedrigeren Term werden abgelehnt. So lassen sich Nachrichten von früheren Leadern erkennen.
 
+### Election Timeout
+
+Der Leader sendet regelmäßig Heartbeats über `AppendEntries RPCs` an die Follower. Empfängt ein Follower innerhalb seines **Election Timeout** keinen gültigen RPC, startet er eine neue Leader Election.
+
+Die Election Timeouts werden zufällig gewählt, damit nicht mehrere Nodes gleichzeitig eine Election starten. Nach Ablauf des Timeouts erhöht der Node seinen Term, wechselt in den Candidate-State und stimmt zunächst für sich selbst.
 
 ### Beispiel einer Leader Election
-Beim Start einer Election führt ein Node folgende Schritte aus:
+
+In einem Cluster mit drei Nodes kann eine Leader Election folgendermaßen ablaufen:
+
 ```log
 [Term 4] Node A: Election Timeout
 [Term 5] Node A: State changed to Candidate
@@ -79,28 +88,46 @@ Beim Start einer Election führt ein Node folgende Schritte aus:
 [Term 5] Node B -> Node A: Vote granted
 [Term 5] Node A: Majority reached
 [Term 5] Node A: State changed to Leader
-[Term 5] Node A -> Followers: AppendEntries
+[Term 5] Node A -> Followers: AppendEntries heartbeat
 ```
+
+Node A erhält zwei von drei Votes: den eigenen Vote und den Vote von Node B. Damit erreicht Node A die Majority und wird Leader für Term 5.
 
 ### RequestVote RPC
 
-Für die Leader Election sendet der Candidate einen RequestVote RPC an die anderen Nodes. Der Request enthält den aktuellen Term, die ID des Candidates sowie Informationen über dessen letzten Log Entry:
+Für die Leader Election sendet der Candidate einen `RequestVote RPC` an die anderen Nodes. Der Request enthält den aktuellen Term, die ID des Candidates sowie Informationen über dessen letzten Log Entry:
 
 <div class="spec-box">
 <div class="spec-title">// RequestVote RPC Argumente</div>
+
 type RequestVoteArgs struct {<br>
-&nbsp;&nbsp;Term         int // Term des Kandidaten<br>
-&nbsp;&nbsp;CandidateId  int // ID des anfragenden Knotens<br>
-&nbsp;&nbsp;LastLogIndex int // Index des letzten Log-Eintrags<br>
-&nbsp;&nbsp;LastLogTerm  int // Term des letzten Log-Eintrags<br>
+&nbsp;&nbsp;Term int // Term des Candidates<br>
+&nbsp;&nbsp;CandidateId int // ID des Candidates<br>
+&nbsp;&nbsp;LastLogIndex int // Index des letzten Log Entry<br>
+&nbsp;&nbsp;LastLogTerm int // Term des letzten Log Entry<br>
 }
+
 </div>
 
-Ein Knoten gibt seine Stimme nur unter zwei Bedingungen ab:
-1. Er hat in diesem Term noch nicht gewählt.
-2. Das Log des Kandidaten ist mindestens so aktuell wie das eigene.
+Ein Node vergibt seinen Vote, wenn beide Bedingungen erfüllt sind:
 
-Für jeden Term kann höchstens ein Leader gewählt werden. Da jeder Node nur einmal pro Term abstimmt, können zwei unterschiedliche Candidates nicht gleichzeitig jeweils eine Majority der Votes erhalten.
+1. Der Node hat im aktuellen Term noch nicht für einen anderen Candidate gestimmt.
+2. Das Log des Candidates ist mindestens so aktuell wie das eigene.
+
+Für die Prüfung des Logs vergleicht Raft zuerst `LastLogTerm`. Ist dieser bei beiden Nodes gleich, entscheidet `LastLogIndex`. Ein Candidate mit einem älteren Log erhält keinen Vote.
+
+### Election Safety
+
+In einem Term kann höchstens ein Leader gewählt werden. Jeder Node vergibt pro Term nur einen Vote und ein Candidate benötigt die Majority aller Votes. Zwei unterschiedliche Candidates können deshalb im selben Term nicht beide eine Majority erreichen.
+
+stateDiagram-v2
+    [*] --> Follower
+
+    Follower --> Candidate: Election Timeout
+    Candidate --> Leader: Majority of Votes
+    Candidate --> Candidate: Election Timeout
+    Candidate --> Follower: Valid Leader RPC
+    Leader --> Follower: Higher Term detected
 
 ![Raft Zustandsmaschine]({{ site.baseurl }}/assets/images/software-engineering/raft-consensus-algorithmus/node-state-machine.png)
 
