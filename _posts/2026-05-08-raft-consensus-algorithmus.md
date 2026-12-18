@@ -120,6 +120,7 @@ Für die Prüfung des Logs vergleicht Raft zuerst `LastLogTerm`. Ist dieser bei 
 
 In einem Term kann höchstens ein Leader gewählt werden. Jeder Node vergibt pro Term nur einen Vote und ein Candidate benötigt die Majority aller Votes. Zwei unterschiedliche Candidates können deshalb im selben Term nicht beide eine Majority erreichen.
 
+```mermaid
 stateDiagram-v2
     [*] --> Follower
 
@@ -127,7 +128,8 @@ stateDiagram-v2
     Candidate --> Leader: Majority of Votes
     Candidate --> Candidate: Election Timeout
     Candidate --> Follower: Valid Leader RPC
-    Leader --> Follower: Higher Term detected
+    Leader --> Follower: Higher Ter* detected
+```
 
 ![Raft Zustandsmaschine]({{ site.baseurl }}/assets/images/software-engineering/raft-consensus-algorithmus/node-state-machine.png)
 
