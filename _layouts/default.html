@@ -388,5 +388,34 @@
         });
     </script>
 
+
+<!-- Mermaid diagrams -->
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.esm.min.mjs';
+
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'base',
+    themeVariables: {
+      background: '#0b2f27',
+      primaryTextColor: '#e6f4ef',
+      lineColor: '#8fb5aa',
+      fontFamily: 'Arial'
+    }
+  });
+
+  document.querySelectorAll('pre > code.language-mermaid').forEach(code => {
+    const pre = code.parentElement;
+    const container = document.createElement('div');
+
+    container.className = 'mermaid';
+    container.textContent = code.textContent;
+
+    pre.replaceWith(container);
+  });
+
+  await mermaid.run({ querySelector: '.mermaid' });
+</script>
+    
 </body>
 </html>
