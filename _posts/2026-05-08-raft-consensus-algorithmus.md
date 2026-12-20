@@ -94,19 +94,6 @@ Für die Prüfung des Logs vergleicht Raft zuerst `LastLogTerm`. Ist dieser bei 
 In einem Term kann höchstens ein Leader gewählt werden. Jeder Node vergibt pro Term nur einen Vote und ein Candidate benötigt die Majority aller Votes. Zwei unterschiedliche Candidates können deshalb im selben Term nicht beide eine Majority erreichen.
 
 ```mermaid
-%%{init: {
-  "theme": "dark",
-  "themeVariables": {
-    "background": "#15181e",
-    "primaryColor": "#1e3a5f",
-    "primaryTextColor": "#ffffff",
-    "primaryBorderColor": "#58a6ff",
-    "lineColor": "#8babc7",
-    "secondaryColor": "#39205c",
-    "tertiaryColor": "#174d32",
-    "fontFamily": "JetBrains Mono, monospace"
-  }
-}}%%
 stateDiagram-v2
     direction TB
 
@@ -235,10 +222,6 @@ flowchart TB
 
     G1 --- X
     X --- G2
-
-    style G1 fill:#12351f,stroke:#22c55e,color:#fff
-    style G2 fill:#38200e,stroke:#f97316,color:#fff
-    style X fill:#292929,stroke:#888,color:#fff
 ```
 
 `Gruppe 1` kann weiterhin miteinander kommunizieren. `A` erreicht `B` und `C` und hat damit ein Quorum von 3 aus 5 Nodes. Der Leader kann also weiterhin neue Log Entries committen.
@@ -263,9 +246,6 @@ flowchart TD
     A --> B --> C --> D --> E --> F
     F -->|"Nein – nur 2 von 5"| G
     F -->|"Ja – mindestens 3 von 5"| H
-
-    style G fill:#38200e,stroke:#f97316,color:#fff
-    style H fill:#12351f,stroke:#22c55e,color:#fff
 ```
 Währenddessen arbeitet A in Gruppe 1 ganz normal weiter. Das ist der entscheidende Punkt: Ein Leader kann weiterhin existieren, aber nur dann neue Einträge committen, wenn er eine Mehrheit der Nodes erreicht.
 
@@ -288,8 +268,6 @@ flowchart TD
     I["Cluster arbeitet wieder normal"]
 
     A --> B --> C --> D --> E --> F --> G --> H --> I
-
-    style I fill:#12351f,stroke:#22c55e,color:#fff
 ```
 **Consistency und State Machine Replication**
 
@@ -325,9 +303,8 @@ flowchart TD
     S1 --> R["A = 15, B = 20"]
     S2 --> R
     S3 --> R
-
-    style R fill:#12351f,stroke:#22c55e,color:#fff
 ```
+
 Voraussetzung dafür ist, dass die State Machine deterministisch arbeitet. Das bedeutet: Derselbe Befehl muss bei jedem Node zum selben Ergebnis führen. Wenn alle Nodes dieselben committed Einträge in derselben Reihenfolge ausführen, erreichen sie auch denselben Zustand.
 
 Raft kümmert sich also darum, dass sich die Nodes auf eine gemeinsame Reihenfolge der Änderungen einigen. Die State Machine setzt diese Änderungen anschließend auf jedem Node um.
@@ -371,20 +348,16 @@ flowchart TB
 
     A -.->|"Keine Bestätigung"| E
     A -.->|"Keine Bestätigung"| F
-
-    style A fill:#12351f,stroke:#22c55e,color:#fff
-    style B fill:#12351f,stroke:#22c55e,color:#fff
-    style D fill:#12351f,stroke:#22c55e,color:#fff
 ```
 
-Jetzt fällt A aus. Node D versucht daraufhin, neuer Leader zu werden. Allerdings fehlt ihm Log Entry 12.
+Jetzt fällt `A` aus. Node `D` versucht daraufhin, neuer Leader zu werden. Allerdings fehlt ihm Log Entry 12.
 
 ```mermaid
 flowchart TB
     D["Node D startet Leader Election"]
     R["RequestVote an andere Nodes"]
-    B["Node B – besitzt Log Entry 12"]
-    C["Node C – besitzt Log Entry 12"]
+    B["Node B besitzt Log Entry 12"]
+    C["Node C besitzt Log Entry 12"]
     X["D besitzt Log Entry 12 nicht"]
     V["B und C verweigern ihre Stimme"]
     F["D erreicht kein Quorum"]
@@ -397,8 +370,6 @@ flowchart TB
     C --> V
     X --> V
     V --> F
-
-    style F fill:#38200e,stroke:#f97316,color:#fff
 ```
 
 `D` kann damit keine Mehrheit erreichen und wird nicht zum Leader. Ein anderer Candidate mit einem ausreichend aktuellen Log kann dagegen gewählt werden.
