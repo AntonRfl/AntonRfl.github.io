@@ -8,9 +8,7 @@ permalink: /software-engineering/raft-consensus-algorithmus/
 en_url: /en/software-engineering/raft-consensus-algorithm/
 ---
 
-<img src="{{ site.baseurl }}/assets/images/software-engineering/raft-consensus-algorithmus/split-brain-partition.png"
-     alt="Split-Brain Szenario"
-     style="width: 100%; max-width: 100%; height: auto; display: block; margin: 1.5rem auto;">
+![Split-Brain Szenario]({{ site.baseurl }}/assets/images/software-engineering/raft-consensus-algorithmus/split-brain-partition.png){: style="display: block; width: 100%; max-width: 100%; height: auto; margin: 1.5rem auto;"}
 
 # Konsens in verteilten Systemen mit Raft
 
