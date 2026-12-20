@@ -8,27 +8,9 @@ permalink: /software-engineering/raft-consensus-algorithmus/
 en_url: /en/software-engineering/raft-consensus-algorithm/
 ---
 
-<style>
-  .callout {
-    border-left: 4px solid #b388ff;
-    background: #15181e;
-    border-radius: 0 8px 8px 0;
-    padding: 1rem 1.2rem;
-    margin: 1.5rem 0;
-  }
-  .callout strong { display: block; margin-bottom: 0.3rem; color: #b388ff; }
-  
-  .spec-box {
-    background: #1e2229;
-    border: 1px solid #30363d;
-    border-radius: 8px;
-    padding: 1rem;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.9rem;
-    margin: 1.5rem 0;
-  }
-  .spec-title { color: #58a6ff; margin-bottom: 0.5rem; font-weight: bold; }
-</style>
+<img src="{{ site.baseurl }}/assets/images/software-engineering/raft-consensus-algorithmus/split-brain-partition.png"
+     alt="Split-Brain Szenario"
+     style="width: 100%; max-width: 100%; height: auto; display: block; margin: 1.5rem auto;">
 
 # Konsens in verteilten Systemen mit Raft
 
