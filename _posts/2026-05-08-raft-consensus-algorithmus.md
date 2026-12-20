@@ -8,8 +8,6 @@ permalink: /software-engineering/raft-consensus-algorithmus/
 en_url: /en/software-engineering/raft-consensus-algorithm/
 ---
 
-![Split-Brain Szenario]({{ site.baseurl }}/assets/images/software-engineering/raft-consensus-algorithmus/split-brain-partition.png){: style="display: block; width: 100%; max-width: 100%; height: auto; margin: 1.5rem auto;"}
-
 # Konsens in verteilten Systemen mit Raft
 
 Verteilte Systeme sind dafür gedacht die Verfügbarkeit von applications, indem mehrere Knoten dieselben Daten und Dienste bereitstellen. Mit dieser Redundanz entsteht auch die Herausforderung, einen konsistenten und Systemzustand über alle Knoten hinweg sicherzustellen. Wie stellt ein `etcd`-Cluster trotzdem sicher, dass alle Knoten denselben Value für einen Key sehen, wenn einzelne Nachrichten verloren gehen oder Knoten temporär nicht erreichbar sind?
@@ -20,25 +18,10 @@ Dieses Problem läast sich mit dem **Raft-Konsens-Algorithmus** lösen. Er ist d
 
 Netzwerkverbindungen sind nicht immer zuverlässig. Nachrichten können verloren gehen oder verspätet eintreffen, und einzelne Knoten können zeitweise nicht erreichbar sein. Ohne einen Consensus-Mechanismus kann der Cluster dadurch in widersprüchliche Zustände geraten.
 
-<div class="callout">
-<strong>Definition: Split-Brain</strong>
-Bei einer Network Partition können einzelne Teile des Clusters den Kontakt zueinander verlieren. Arbeiten mehrere Seiten trotzdem weiter und verarbeiten Änderungen, kommt es zu einem Split Brain. Dadurch können widersprüchliche Datenstände entstehen.
-</div>
-
-<img
-  src="{{ site.baseurl }}/assets/images/software-engineering/raft-consensus-algorithmus/split-brain-partition.png"
-  alt="Split-Brain Szenario"
-  style="
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    height: auto;
-    object-fit: contain;
-    margin: 1.5rem auto;
-  "
->
-
 Um widersprüchliche Datenstände zu vermeiden, müssen Lese- und Schreibzugriffe eindeutig geordnet werden. Für Clients wirkt das System dadurch wie eine einzige Datenkopie.
+
+
+![Split-Brain Szenario]({{ site.baseurl }}/assets/images/software-engineering/raft-consensus-algorithmus/split-brain-partition.png){: style="display: block; width: 100%; max-width: 100%; height: auto; margin: 1.5rem auto;"}
 
 ## 2. Terms und Leader Election
 
