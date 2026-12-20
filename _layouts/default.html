@@ -392,31 +392,40 @@
 <script type="module">
   import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.esm.min.mjs';
 
-  mermaid.initialize({
-    startOnLoad: false,
-    theme: 'base',
-    themeVariables: {
-      background: '#21262d',
-      primaryColor: '#15181e',
-      primaryTextColor: '#e6edf3',
-      primaryBorderColor: '#00e676',
-      lineColor: '#8b949e',
-      secondaryColor: '#21262d',
-      secondaryTextColor: '#e6edf3',
-      secondaryBorderColor: '#00b0ff',
-      tertiaryColor: '#161b22',
-      tertiaryTextColor: '#e6edf3',
-      tertiaryBorderColor: '#30363d',
-      edgeLabelBackground: '#15181e',
-      clusterBkg: '#21262d',
-      clusterBorder: '#30363d',
-      fontFamily: 'Arial, sans-serif'
-    },
-    flowchart: {
-      htmlLabels: true,
-      curve: 'basis'
-    }
-  });
+  
+mermaid.initialize({
+  startOnLoad: false,
+  theme: 'base',
+  themeVariables: {
+    background: '#0d2923',
+
+    primaryColor: '#12382c',
+    primaryTextColor: '#e6f4ef',
+    primaryBorderColor: '#00b56a',
+
+    secondaryColor: '#12382c',
+    secondaryTextColor: '#e6f4ef',
+    secondaryBorderColor: '#00b56a',
+
+    tertiaryColor: '#12382c',
+    tertiaryTextColor: '#e6f4ef',
+    tertiaryBorderColor: '#00b56a',
+
+    lineColor: '#8fb5aa',
+    textColor: '#e6f4ef',
+    edgeLabelBackground: '#0d2923',
+
+    clusterBkg: '#0d2923',
+    clusterBorder: '#00b56a',
+
+    fontFamily: 'Arial, sans-serif'
+  },
+  flowchart: {
+    htmlLabels: true,
+    curve: 'basis'
+  }
+});
+
 
   document.querySelectorAll('pre > code.language-mermaid').forEach(code => {
     const pre = code.parentElement;
