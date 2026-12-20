@@ -45,7 +45,18 @@ Netzwerkverbindungen sind nicht immer zuverlässig. Nachrichten können verloren
 Bei einer Network Partition können einzelne Teile des Clusters den Kontakt zueinander verlieren. Arbeiten mehrere Seiten trotzdem weiter und verarbeiten Änderungen, kommt es zu einem Split Brain. Dadurch können widersprüchliche Datenstände entstehen.
 </div>
 
-![Split-Brain Szenario]({{ site.baseurl }}/assets/images/software-engineering/raft-consensus-algorithmus/split-brain-partition.png)
+<img
+  src="{{ site.baseurl }}/assets/images/software-engineering/raft-consensus-algorithmus/split-brain-partition.png"
+  alt="Split-Brain Szenario"
+  style="
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    object-fit: contain;
+    margin: 1.5rem auto;
+  "
+>
 
 Um widersprüchliche Datenstände zu vermeiden, müssen Lese- und Schreibzugriffe eindeutig geordnet werden. Für Clients wirkt das System dadurch wie eine einzige Datenkopie.
 
@@ -121,14 +132,32 @@ Für die Prüfung des Logs vergleicht Raft zuerst `LastLogTerm`. Ist dieser bei 
 In einem Term kann höchstens ein Leader gewählt werden. Jeder Node vergibt pro Term nur einen Vote und ein Candidate benötigt die Majority aller Votes. Zwei unterschiedliche Candidates können deshalb im selben Term nicht beide eine Majority erreichen.
 
 ```mermaid
+%%{init: {
+  "theme": "dark",
+  "themeVariables": {
+    "background": "#15181e",
+    "primaryColor": "#1e3a5f",
+    "primaryTextColor": "#ffffff",
+    "primaryBorderColor": "#58a6ff",
+    "lineColor": "#8babc7",
+    "secondaryColor": "#39205c",
+    "tertiaryColor": "#174d32",
+    "fontFamily": "JetBrains Mono, monospace"
+  }
+}}%%
 stateDiagram-v2
+    direction TB
+
     [*] --> Follower
 
     Follower --> Candidate: Election Timeout
-    Candidate --> Leader: Majority of Votes
+
     Candidate --> Candidate: Election Timeout
+    Candidate --> Leader: Majority of Votes
     Candidate --> Follower: Valid Leader RPC
-    Leader --> Follower: Higher Ter* detected
+    Candidate --> Follower: Higher Term detected
+
+    Leader --> Follower: Higher Term detected
 ```
 
 ![Raft Zustandsmaschine]({{ site.baseurl }}/assets/images/software-engineering/raft-consensus-algorithmus/node-state-machine.png)
